@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مختبر جودة الاسترجاع الدلالي RAG | RAG Retrieval Quality Lab — المبرمج مرتضى</title>
+<meta name="description" content="Real in-browser RAG retrieval lab: chunking, TF-IDF indexing, cosine search and Recall@k / MRR evaluation on your own documents. By Programmer Mortada.">
+<style>
+:root{
+  --bg:#070b1a; --bg2:#0b1230; --glass:rgba(255,255,255,.06); --glass2:rgba(255,255,255,.10);
+  --border:rgba(255,255,255,.14); --text:#eef2ff; --muted:#9fb0d8; --accent:#38bdf8; --accent2:#a78bfa;
+  --good:#34d399; --warn:#fbbf24; --bad:#f87171; --red:#e11d2e; --radius:18px;
+  --shadow:0 18px 50px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:
+  radial-gradient(900px 500px at 85% -10%,rgba(56,189,248,.22),transparent 60%),
+  radial-gradient(800px 500px at 10% 0%,rgba(167,139,250,.20),transparent 60%),
+  linear-gradient(160deg,var(--bg),var(--bg2));color:var(--text);min-height:100vh;overflow-x:hidden}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 110px}
+header.hero{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;padding:22px;border:1px solid var(--border);border-radius:24px;background:linear-gradient(135deg,rgba(56,189,248,.14),rgba(167,139,250,.12)),var(--glass);backdrop-filter:blur(14px);box-shadow:var(--shadow);animation:rise .7s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.hero h1{margin:0;font-size:clamp(22px,4.4vw,36px);line-height:1.25}
+.hero .sub{color:var(--muted);margin-top:8px;max-width:720px;line-height:1.7}
+.credit{font-weight:700;color:var(--accent)}
+.radar{width:92px;height:92px;flex:0 0 auto}
+.radar .sweep{transform-origin:50px 50px;animation:sweep 3.2s linear infinite}
+@keyframes sweep{to{transform:rotate(360deg)}}
+.radar .blip{animation:blip 3.2s ease-in-out infinite}
+.radar .blip2{animation-delay:1.1s}.radar .blip3{animation-delay:2.2s}
+@keyframes blip{0%,100%{opacity:.15}12%{opacity:1}40%{opacity:.25}}
+.btn{appearance:none;border:1px solid var(--border);background:var(--glass2);color:var(--text);padding:9px 16px;border-radius:999px;cursor:pointer;font-size:14px;font-weight:600;transition:transform .18s ease,background .18s ease,box-shadow .18s ease;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{transform:translateY(-2px);background:rgba(255,255,255,.16);box-shadow:0 8px 22px rgba(56,189,248,.25)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#081026;border:none}
+.btn.danger:hover{background:rgba(248,113,113,.25)}
+.btn svg{width:17px;height:17px;flex:0 0 auto}
+.btn:hover svg{animation:wiggle .5s ease}
+@keyframes wiggle{0%,100%{transform:rotate(0)}30%{transform:rotate(-10deg) scale(1.15)}60%{transform:rotate(8deg)}}
+section.card{margin-top:18px;padding:20px;border:1px solid var(--border);border-radius:24px;background:var(--glass);backdrop-filter:blur(14px);box-shadow:var(--shadow);animation:rise .7s ease both}
+section.card h2{margin:0 0 6px;font-size:20px;display:flex;align-items:center;gap:10px}
+section.card h2 svg{width:24px;height:24px;color:var(--accent)}
+.hint{color:var(--muted);line-height:1.7;font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:12px;margin-top:14px}
+.kpi{padding:14px;border-radius:var(--radius);background:linear-gradient(150deg,rgba(255,255,255,.10),rgba(255,255,255,.03));border:1px solid var(--border);transition:transform .2s ease}
+.kpi:hover{transform:translateY(-3px)}
+.kpi .v{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.kpi .l{color:var(--muted);font-size:12.5px;margin-top:4px;line-height:1.5}
+.kpi .bar{height:6px;border-radius:99px;background:rgba(255,255,255,.12);margin-top:10px;overflow:hidden}
+.kpi .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0;transition:width .8s cubic-bezier(.22,1,.36,1)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+label.f{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px;font-weight:600}
+input[type=text],input[type=number],textarea,select{width:100%;padding:11px 13px;border-radius:12px;border:1px solid var(--border);background:rgba(4,8,24,.55);color:var(--text);font-size:16px;font-family:inherit;transition:border-color .2s,box-shadow .2s}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(56,189,248,.25)}
+textarea{min-height:110px;resize:vertical;line-height:1.7}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.doc{border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-top:12px;background:rgba(255,255,255,.04);animation:rise .45s ease both}
+.doc h3{margin:0;font-size:16px}
+.doc .meta{color:var(--muted);font-size:12.5px;margin-top:5px;line-height:1.6}
+.doc .prev{color:#c9d6f5;font-size:13.5px;line-height:1.75;margin-top:8px;max-height:76px;overflow:hidden}
+.tag{display:inline-block;padding:2px 10px;border-radius:999px;font-size:11.5px;font-weight:700;background:rgba(251,191,36,.18);color:var(--warn);border:1px solid rgba(251,191,36,.4)}
+.tag.real{background:rgba(52,211,153,.15);color:var(--good);border-color:rgba(52,211,153,.4)}
+.result{border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-top:12px;background:linear-gradient(150deg,rgba(56,189,248,.08),rgba(255,255,255,.03));animation:rise .45s ease both}
+.result .score{font-size:22px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
+.scorebar{height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin:8px 0}
+.scorebar i{display:block;height:100%;background:linear-gradient(90deg,var(--good),var(--accent));border-radius:99px;transition:width .7s cubic-bezier(.22,1,.36,1)}
+.result .txt{line-height:1.85;font-size:14.5px;color:#dbe6ff}
+mark{background:rgba(251,191,36,.45);color:#fff;border-radius:4px;padding:0 2px}
+.chip{display:inline-block;margin:3px 3px 0 0;padding:3px 10px;border-radius:999px;background:rgba(167,139,250,.18);border:1px solid rgba(167,139,250,.45);font-size:12px}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--border);text-align:start;font-variant-numeric:tabular-nums}
+th{color:var(--muted);font-size:12.5px}
+tr:hover td{background:rgba(255,255,255,.04)}
+.best{color:var(--good);font-weight:800}
+.log{max-height:190px;overflow:auto;margin-top:12px;border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;background:rgba(4,8,24,.5);font-size:13px;line-height:1.9}
+.log .t{color:var(--accent);font-variant-numeric:tabular-nums}
+.empty{border:1.5px dashed var(--border);border-radius:var(--radius);padding:22px;text-align:center;color:var(--muted);margin-top:14px;line-height:1.8}
+canvas.chart{width:100%;height:190px;display:block;margin-top:12px}
+footer.contact{margin-top:22px;padding:20px;border:1px solid var(--border);border-radius:24px;background:var(--glass);text-align:center;line-height:2}
+footer.contact a{color:var(--accent);text-decoration:none;font-weight:700}
+footer.contact a:hover{text-decoration:underline}
+/* Sabouna assistant */
+#sabBtn{position:fixed;bottom:20px;inset-inline-end:20px;width:66px;height:66px;border-radius:50%;border:none;cursor:pointer;z-index:60;background:radial-gradient(circle at 32% 28%,#ff7a85,#e11d2e 55%,#8f0f1d);box-shadow:0 14px 34px rgba(225,29,46,.5),inset 0 -8px 16px rgba(0,0,0,.3);transition:transform .2s ease;animation:bob 3s ease-in-out infinite}
+#sabBtn:hover{transform:scale(1.08)}
+@keyframes bob{0%,100%{translate:0 0}50%{translate:0 -6px}}
+#sabBtn .eye{position:absolute;top:24px;width:15px;height:19px;background:#fff;border-radius:50%;overflow:hidden}
+#sabBtn .eye.l{left:15px}#sabBtn .eye.r{right:15px}
+#sabBtn .pupil{position:absolute;width:8px;height:8px;border-radius:50%;background:#141414;left:3.5px;top:5px;transition:transform .08s linear}
+#sabPanel{position:fixed;bottom:98px;inset-inline-end:20px;width:min(380px,calc(100vw - 32px));max-height:min(560px,calc(100vh - 130px));z-index:61;display:flex;flex-direction:column;border-radius:22px;border:1px solid var(--border);background:rgba(10,16,40,.96);backdrop-filter:blur(16px);box-shadow:var(--shadow);transform-origin:bottom center;transition:opacity .25s ease,transform .25s cubic-bezier(.22,1,.36,1)}
+#sabPanel.hidden{opacity:0;transform:translateY(16px) scale(.96);pointer-events:none}
+#sabPanel .head{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-weight:800}
+#sabMsgs{padding:14px;overflow:auto;display:flex;flex-direction:column;gap:10px;font-size:14px;line-height:1.75}
+.msg{padding:10px 13px;border-radius:16px;max-width:92%;white-space:pre-wrap;word-break:break-word;animation:rise .35s ease both}
+.msg.me{align-self:flex-end;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#081026;font-weight:600}
+.msg.bot{align-self:flex-start;background:rgba(255,255,255,.09);border:1px solid var(--border)}
+.msg.think{color:var(--muted)}
+.msg.think i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-inline-end:4px;animation:blip 1s infinite}
+.sugg{display:flex;flex-wrap:wrap;gap:7px;padding:0 14px 10px}
+.sugg button{border:1px solid var(--border);background:rgba(255,255,255,.07);color:var(--text);border-radius:999px;padding:10px 14px;font-size:12.5px;cursor:pointer;transition:transform .15s,background .15s}
+.sugg button:hover{transform:translateY(-2px);background:rgba(56,189,248,.2)}
+#sabForm{display:flex;gap:8px;padding:12px;border-top:1px solid var(--border)}
+#sabForm input{flex:1}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+td,th{overflow-wrap:anywhere}
+section.card h2 svg{transition:transform .35s ease}
+section.card:hover h2 svg{transform:rotate(-8deg) scale(1.18)}
+.chip{transition:transform .15s ease,background .15s ease}
+button.chip:hover{transform:translateY(-2px);background:rgba(56,189,248,.25)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <div>
+    <h1 data-i18n="title">مختبر جودة الاسترجاع الدلالي RAG</h1>
+    <div class="sub" data-i18n="subtitle">ابنِ خط استرجاع حقيقياً على مستنداتك داخل المتصفح: تقطيع Chunking، فهرسة TF-IDF، بحث معجمي بجيب التمام على TF-IDF (ليس تضمينات دلالية)، وتقييم Recall@k وMRR — كل الأرقام محسوبة فعلياً من بياناتك، ولا يغادر أي نص جهازك إلا سؤالك العام لصابونة.</div>
+    <div class="sub"><span class="credit" data-i18n="credit">المبرمج مرتضى / Programmer Mortada</span></div>
+    <div class="row">
+      <button class="btn primary" id="langBtn" type="button"></button>
+      <button class="btn" id="sampleBtn" type="button"></button>
+      <button class="btn" id="exportBtn" type="button"></button>
+    </div>
+  </div>
+  <svg class="radar" viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="50" r="46" fill="rgba(56,189,248,.06)" stroke="rgba(56,189,248,.5)"/>
+    <circle cx="50" cy="50" r="30" fill="none" stroke="rgba(56,189,248,.35)"/>
+    <circle cx="50" cy="50" r="15" fill="none" stroke="rgba(56,189,248,.35)"/>
+    <g class="sweep"><path d="M50 50 L50 4 A46 46 0 0 1 82 18 Z" fill="rgba(56,189,248,.35)"/></g>
+    <circle class="blip" cx="66" cy="34" r="4" fill="#34d399"/>
+    <circle class="blip blip2" cx="34" cy="62" r="4" fill="#fbbf24"/>
+    <circle class="blip blip3" cx="58" cy="72" r="4" fill="#a78bfa"/>
+    <circle cx="50" cy="50" r="4" fill="#38bdf8"/>
+  </svg>
+</header>
+
+<section class="card" id="dashCard">
+  <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span data-i18n="dash">لوحة التحكم الحقيقية</span></h2>
+  <div class="hint" data-i18n="dashHint">كل مؤشر محسوب لحظياً من مستنداتك وفهرسك ونتائج بحثك الفعلية — لا أرقام زينة.</div>
+  <div class="kpis" id="kpis"></div>
+  <canvas class="chart" id="chunkChart" width="1000" height="190"></canvas>
+  <div class="hint" id="chartCap"></div>
+  <div class="log" id="eventLog" aria-live="polite"></div>
+</section>
+
+<section class="card">
+  <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 13h6M9 17h6"/></svg><span data-i18n="docs">١) المستندات</span></h2>
+  <div class="hint" data-i18n="docsHint">الصق نصاً أو ارفع ملفات ‎.txt / .md‎. تُحفظ مستنداتك في متصفحك فقط (localStorage).</div>
+  <label class="f" for="docTitle" data-i18n="docTitle">عنوان المستند</label>
+  <input type="text" id="docTitle" maxlength="120">
+  <label class="f" for="docText" data-i18n="docText">نص المستند (عربي أو إنجليزي)</label>
+  <textarea id="docText"></textarea>
+  <div class="row">
+    <button class="btn primary" id="addDocBtn" type="button"></button>
+    <label class="btn" for="fileInput" id="fileLbl"></label>
+    <input type="file" id="fileInput" accept=".txt,.md,text/plain" multiple hidden>
+    <button class="btn danger" id="clearDocsBtn" type="button"></button>
+  </div>
+  <div id="docList"></div>
+</section>
+
+<section class="card">
+  <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.2 2.2M16.9 16.9l2.2 2.2M19.1 4.9l-2.2 2.2M7.1 16.9l-2.2 2.2"/></svg><span data-i18n="settings">٢) إعدادات التقطيع والفهرسة</span></h2>
+  <div class="grid2">
+    <div>
+      <label class="f"><span data-i18n="chunkSize">حجم القطعة (كلمة)</span>: <b id="chunkSizeVal"></b></label>
+      <input type="range" id="chunkSize" min="20" max="400" step="10">
+      <label class="f"><span data-i18n="overlap">التداخل بين القطع (٪)</span>: <b id="overlapVal"></b></label>
+      <input type="range" id="overlap" min="0" max="60" step="5">
+    </div>
+    <div>
+      <label class="f"><span data-i18n="topK">عدد النتائج Top-K</span>: <b id="topKVal"></b></label>
+      <input type="range" id="topK" min="1" max="20" step="1">
+      <label class="f"><span data-i18n="minScore">أدنى درجة تشابه</span>: <b id="minScoreVal"></b></label>
+      <input type="range" id="minScore" min="0" max="0.9" step="0.05">
+      <label class="f" style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="stopwords" style="width:auto"> <span data-i18n="stopwords">إزالة كلمات الوقف (عربي + إنجليزي)</span></label>
+    </div>
+  </div>
+  <div class="hint" data-i18n="settingsHint">أي تغيير يعيد بناء الفهرس فوراً وتتحدث لوحة التحكم والرسم البياني من البيانات الجديدة.</div>
+</section>
+
+<section class="card">
+  <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span data-i18n="search">٣) البحث الدلالي</span></h2>
+  <label class="f" for="query" data-i18n="queryLbl">سؤالك أو عبارتك (تُقارن بكل القطع بجيب التمام على متجهات TF-IDF)</label>
+  <input type="text" id="query" maxlength="300">
+  <div class="row">
+    <button class="btn primary" id="searchBtn" type="button"></button>
+    <button class="btn" id="csvBtn" type="button"></button>
+  </div>
+  <div id="results"></div>
+</section>
+
+<section class="card">
+  <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span data-i18n="eval">٤) تقييم الجودة Recall@k وMRR</span></h2>
+  <div class="hint" data-i18n="evalHint">أضف أسئلة اختبار وحدّد المستند الصحيح المتوقع لكل سؤال، ثم شغّل التقييم (يُطبَّق حد أدنى درجة التشابه المضبوط): نحسب فعلياً هل ظهر المستند الصحيح ضمن أول ١/٣/٥ نتائج (Recall@k) ومتوسط الرتبة العكسية MRR، ونقارن أحجام تقطيع مختلفة بإعادة فهرسة حقيقية.</div>
+  <div class="grid2">
+    <div>
+      <label class="f" for="evalQ" data-i18n="evalQ">سؤال الاختبار</label>
+      <input type="text" id="evalQ" maxlength="300">
+    </div>
+    <div>
+      <label class="f" for="evalDoc" data-i18n="evalDoc">المستند الصحيح المتوقع</label>
+      <select id="evalDoc"></select>
+    </div>
+  </div>
+  <div class="row">
+    <button class="btn" id="addEvalBtn" type="button"></button>
+    <button class="btn primary" id="runEvalBtn" type="button"></button>
+    <button class="btn" id="compareBtn" type="button"></button>
+    <button class="btn danger" id="clearEvalBtn" type="button"></button>
+  </div>
+  <div id="evalList"></div>
+  <div id="evalOut"></div>
+</section>
+
+<section class="card">
+  <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V5a2 2 0 0 1 2-2h2M20 7V5a2 2 0 0 0-2-2h-2M4 17v2a2 2 0 0 0 2 2h2M20 17v2a2 2 0 0 1-2 2h-2"/><circle cx="12" cy="12" r="3.5"/></svg><span data-i18n="terms">٥) مستكشف المصطلحات IDF</span></h2>
+  <div class="hint" data-i18n="termsHint">أعلى المصطلحات تمييزاً في فهرسك الحالي (IDF مرتفع = مصطلح نادر ومفيد للاسترجاع)، وابحث عن أي مصطلح لترى تكراره في القطع.</div>
+  <div id="termCloud" style="margin-top:10px"></div>
+  <label class="f" for="termQ" data-i18n="termQ">ابحث عن مصطلح</label>
+  <input type="text" id="termQ" maxlength="80">
+  <div id="termOut"></div>
+</section>
+
+<footer class="contact">
+  <div><b data-i18n="credit">المبرمج مرتضى / Programmer Mortada</b></div>
+  <div>
+    <span data-i18n="contact">تواصل</span>:
+    Instagram <a href="https://instagram.com/hd34" target="_blank" rel="noopener">@hd34</a> ·
+    <a href="tel:+17633422732" dir="ltr">+17633422732</a> ·
+    <a href="tel:+447576061496" dir="ltr">+447576061496</a>
+  </div>
+</footer>
+</div>
+
+<button id="sabBtn" type="button" aria-label="Sabouna AI">
+  <span class="eye l"><span class="pupil"></span></span>
+  <span class="eye r"><span class="pupil"></span></span>
+</button>
+<div id="sabPanel" class="hidden" role="dialog" aria-label="Sabouna AI">
+  <div class="head"><span>🔴 <span data-i18n="sabName">صابونة AI</span></span>
+    <button class="btn" id="sabClose" type="button" style="padding:4px 12px">✕</button></div>
+  <div id="sabMsgs"></div>
+  <div class="sugg" id="sabSugg"></div>
+  <form id="sabForm">
+    <input type="text" id="sabInput" maxlength="500" autocomplete="off">
+    <button class="btn primary" type="submit" id="sabSend"></button>
+  </form>
+</div>
+
+<script>
+"use strict";
+/* ===== Pure retrieval core (real math, no fake data) ===== */
+function normalizeText(s){
+  return String(s||"").toLowerCase()
+    .replace(/[ً-ٰٟ]/g,"")
+    .replace(/ـ/g,"")
+    .replace(/[إأآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/ؤ/g,"و").replace(/ئ/g,"ي")
+    .replace(/[٠-٩]/g,function(d){return String(d.charCodeAt(0)-0x660);})
+    .replace(/[۰-۹]/g,function(d){return String(d.charCodeAt(0)-0x6F0);});
+}
+function normalizeTerm(term){
+  var t=normalizeText(term);
+  var m=t.match(/^(?:وال|فال|بال|كال|لال|ال)(.+)$/);
+  if(m&&m[1].length>=3) t=m[1];
+  return t;
+}
+var STOP_EN=new Set("the a an and or of to in is are was were be been being for on with as at by from that this it its into not no yes if then than so such can could should would will shall may might do does did have has had i you he she we they my your his her our their me him us them what which who whom when where why how all any both each few more most other some only own same too very just about over under again once here there".split(" "));
+var STOP_AR=new Set("في من الى على ان أن إن ما لا لم لن هو هي كان كانت يكون تكون هذا هذه ذلك تلك الذي التي الذين مع عن عند لدى بين غير كل أي أيضا قد لقد ثم أو و يا له لها به بها فيه فيها عليه عليها منه منها ماذا كيف متى أين لماذا هل نعم كلا بل لكن حتى إذا إذ لو لولا كي لأن كما نحو دون خلف أمام تحت فوق قبل بعد".split(" ").map(normalizeTerm));
+function tokenizeWithOffsets(text){
+  var out=[],re=/[\p{L}\p{N}][\p{L}\p{M}\p{N}ـ]*/gu,m;
+  var src=String(text||"");
+  while((m=re.exec(src))!==null){
+    var term=normalizeTerm(m[0]);
+    if(term) out.push({term:term,start:m.index,end:m.index+m[0].length});
+  }
+  return out;
+}
+function tokenize(text,removeStop){
+  var toks=tokenizeWithOffsets(text).map(function(t){return t.term;});
+  if(removeStop) toks=toks.filter(function(t){return !STOP_EN.has(t)&&!STOP_AR.has(t);});
+  return toks;
+}
+function chunkDocument(doc,chunkWords,overlapPct,removeStop){
+  var toks=tokenizeWithOffsets(doc.text);
+  var step=Math.max(1,Math.round(chunkWords*(1-overlapPct/100)));
+  var chunks=[];
+  if(!toks.length) return chunks;
+  for(var i=0;i<toks.length;i+=step){
+    var slice=toks.slice(i,i+chunkWords);
+    if(!slice.length) break;
+    var terms=slice.map(function(t){return t.term;});
+    if(removeStop) terms=terms.filter(function(t){return !STOP_EN.has(t)&&!STOP_AR.has(t);});
+    chunks.push({
+      docId:doc.id,docTitle:doc.title,index:chunks.length,
+      startWord:i,endWord:i+slice.length-1,
+      text:doc.text.slice(slice[0].start,slice[slice.length-1].end),
+      terms:terms,wordCount:slice.length
+    });
+    if(i+chunkWords>=toks.length) break;
+  }
+  return chunks;
+}
+function buildIndex(docs,settings){
+  var t0=(typeof performance!=="undefined"?performance.now():Date.now());
+  var chunks=[];
+  docs.forEach(function(d){ chunks=chunks.concat(chunkDocument(d,settings.chunkSize,settings.overlap,settings.stopwords)); });
+  var df=new Map();
+  chunks.forEach(function(c){
+    var seen=new Set(c.terms);
+    seen.forEach(function(t){ df.set(t,(df.get(t)||0)+1); });
+  });
+  var N=chunks.length,idf=new Map();
+  df.forEach(function(v,t){ idf.set(t,Math.log((1+N)/(1+v))+1); });
+  chunks.forEach(function(c){
+    var counts=new Map();
+    c.terms.forEach(function(t){ counts.set(t,(counts.get(t)||0)+1); });
+    var vec=new Map(),norm=0;
+    counts.forEach(function(cnt,t){
+      var w=(1+Math.log(cnt))*idf.get(t);
+      vec.set(t,w); norm+=w*w;
+    });
+    norm=Math.sqrt(norm)||1;
+    vec.forEach(function(w,t){ vec.set(t,w/norm); });
+    c.vector=vec; c.counts=counts;
+  });
+  var t1=(typeof performance!=="undefined"?performance.now():Date.now());
+  return {chunks:chunks,df:df,idf:idf,vocab:df.size,buildMs:t1-t0};
+}
+function vectorizeQuery(query,index,removeStop){
+  var terms=tokenize(query,removeStop),counts=new Map();
+  terms.forEach(function(t){ if(index.idf.has(t)) counts.set(t,(counts.get(t)||0)+1); });
+  var vec=new Map(),norm=0;
+  counts.forEach(function(cnt,t){
+    var w=(1+Math.log(cnt))*index.idf.get(t);
+    vec.set(t,w); norm+=w*w;
+  });
+  norm=Math.sqrt(norm)||1;
+  vec.forEach(function(w,t){ vec.set(t,w/norm); });
+  return {vector:vec,terms:terms,knownTerms:Array.from(counts.keys())};
+}
+function searchIndex(query,index,settings){
+  var t0=(typeof performance!=="undefined"?performance.now():Date.now());
+  var q=vectorizeQuery(query,index,settings.stopwords);
+  var scored=[];
+  index.chunks.forEach(function(c){
+    var dot=0,matched=[];
+    q.vector.forEach(function(w,t){
+      if(c.vector.has(t)){ var contrib=w*c.vector.get(t); dot+=contrib; matched.push({term:t,contrib:contrib,count:c.counts.get(t)||0}); }
+    });
+    if(dot>0) scored.push({chunk:c,score:dot,matched:matched.sort(function(a,b){return b.contrib-a.contrib;})});
+  });
+  scored.sort(function(a,b){return b.score-a.score;});
+  var t1=(typeof performance!=="undefined"?performance.now():Date.now());
+  var unknown=[]; q.terms.forEach(function(t){ if(q.knownTerms.indexOf(t)<0&&unknown.indexOf(t)<0) unknown.push(t); });
+  return {results:scored,latencyMs:t1-t0,queryTerms:q.terms,knownTerms:q.knownTerms,
+          unknownTerms:unknown,noTerms:q.terms.length===0};
+}
+function rankDocs(results){
+  var seen=new Set(),order=[];
+  results.forEach(function(r){
+    if(!seen.has(r.chunk.docId)){ seen.add(r.chunk.docId); order.push({docId:r.chunk.docId,docTitle:r.chunk.docTitle,score:r.score}); }
+  });
+  return order;
+}
+function evaluateSet(evalSet,index,settings){
+  var rows=[],latSum=0;
+  evalSet.forEach(function(item){
+    var s=searchIndex(item.q,index,settings);
+    latSum+=s.latencyMs;
+    var docs=rankDocs(s.results.filter(function(r){return r.score>=(settings.minScore||0);}));
+    var rank=-1;
+    for(var i=0;i<docs.length;i++){ if(docs[i].docId===item.docId){ rank=i+1; break; } }
+    rows.push({q:item.q,docId:item.docId,rank:rank,topDoc:docs.length?docs[0].docTitle:null,latencyMs:s.latencyMs});
+  });
+  function recallAt(k){ return rows.length?rows.filter(function(r){return r.rank>0&&r.rank<=k;}).length/rows.length:0; }
+  var mrr=rows.length?rows.reduce(function(a,r){return a+(r.rank>0?1/r.rank:0);},0)/rows.length:0;
+  return {rows:rows,recall1:recallAt(1),recall3:recallAt(3),recall5:recallAt(5),mrr:mrr,
+          avgLatencyMs:rows.length?latSum/rows.length:0};
+}
+
+/* ===== i18n ===== */
+var I18N={
+ar:{title:"مختبر جودة الاسترجاع الدلالي RAG",
+subtitle:"ابنِ خط استرجاع حقيقياً على مستنداتك داخل المتصفح: تقطيع Chunking، فهرسة TF-IDF، بحث بجيب التمام، وتقييم Recall@k وMRR — كل الأرقام محسوبة فعلياً من بياناتك، ولا يغادر أي نص جهازك إلا سؤالك العام لصابونة.",
+credit:"المبرمج مرتضى / Programmer Mortada",contact:"تواصل",
+dash:"لوحة التحكم الحقيقية",dashHint:"كل مؤشر محسوب لحظياً من مستنداتك وفهرسك ونتائج بحثك الفعلية — لا أرقام زينة.",
+docs:"١) المستندات",docsHint:"الصق نصاً أو ارفع ملفات ‎.txt / .md‎. تُحفظ مستنداتك في متصفحك فقط (localStorage).",
+docTitle:"عنوان المستند",docText:"نص المستند (عربي أو إنجليزي)",
+settings:"٢) إعدادات التقطيع والفهرسة",chunkSize:"حجم القطعة (كلمة)",overlap:"التداخل بين القطع (٪)",
+topK:"عدد النتائج Top-K",minScore:"أدنى درجة تشابه",stopwords:"إزالة كلمات الوقف (عربي + إنجليزي)",
+settingsHint:"حجم القطعة والتداخل وكلمات الوقف تعيد بناء الفهرس؛ Top-K وأدنى درجة يرشّحان عرض النتائج فقط دون إعادة فهرسة.",
+search:"٣) البحث الدلالي",queryLbl:"سؤالك أو عبارتك (تُقارن بكل القطع بجيب التمام على متجهات TF-IDF)",
+eval:"٤) تقييم الجودة Recall@k وMRR",
+evalHint:"أضف أسئلة اختبار وحدّد المستند الصحيح المتوقع لكل سؤال، ثم شغّل التقييم: نحسب فعلياً هل ظهر المستند الصحيح ضمن أول ١/٣/٥ نتائج (Recall@k) ومتوسط الرتبة العكسية MRR، ونقارن أحجام تقطيع مختلفة بإعادة فهرسة حقيقية.",
+evalQ:"سؤال الاختبار",evalDoc:"المستند الصحيح المتوقع",
+terms:"٥) مستكشف المصطلحات IDF",
+termsHint:"أعلى المصطلحات تمييزاً في فهرسك الحالي (IDF مرتفع = مصطلح نادر ومفيد للاسترجاع)، وابحث عن أي مصطلح لترى تكراره في القطع.",
+termQ:"ابحث عن مصطلح",sabName:"صابونة AI",
+langBtn:"English 🌐",sampleBtn:"📚 تحميل عيّنة موسومة",exportBtn:"⬇ تصدير الفهرس JSON",
+addDoc:"➕ إضافة المستند",upload:"📂 رفع ملفات ‎.txt/.md‎",clearDocs:"🗑 مسح كل المستندات",
+searchBtn:"🔎 ابحث الآن",csvBtn:"⬇ نتائج CSV",addEval:"➕ إضافة سؤال اختبار",
+runEval:"▶ تشغيل التقييم",compare:"📊 مقارنة أحجام التقطيع",clearEval:"🗑 مسح أسئلة الاختبار",
+send:"إرسال",sabPh:"اسأل صابونة عن المشروع أو بياناتك…",
+kDocs:"مستند",kChunks:"قطعة مفهرسة",kVocab:"مصطلح بالمفردات",kAvgChunk:"متوسط كلمات القطعة",
+kBuild:"زمن بناء الفهرس (ms)",kLatency:"زمن آخر بحث (ms)",kTop:"أعلى درجة تشابه",kMrr:"MRR التقييم",
+chartCap:"توزيع أحجام القطع الفعلية (كلمة لكل قطعة) من فهرسك الحالي.",
+noDocs:"لا مستندات بعد. الصق نصاً أعلاه أو حمّل العيّنة الموسومة لتجربة فورية.",
+sampleTag:"عيّنة تجريبية",yourTag:"مستندك",words:"كلمة",chunksOf:"قطعة",del:"حذف",
+needTitleText:"أدخل عنواناً ونصاً غير فارغ أولاً.",addedDoc:"أُضيف المستند وأُعيد بناء الفهرس.",
+clearedDocs:"مُسحت كل المستندات.",loadedSample:"حُمّلت العيّنة الموسومة (٤ مستندات) وبُني الفهرس.",
+indexRebuilt:"أُعيد بناء الفهرس",fileAdded:"أُضيف من ملف",fileErr:"تعذّرت قراءة ملف",
+noQuery:"اكتب سؤالاً أولاً.",noIndex:"لا فهرس بعد — أضف مستنداً أولاً.",
+noResults:"لا نتائج فوق أدنى درجة. جرّب كلمات من نصوصك أو خفّض أدنى درجة.",
+unknownTerms:"كلمات غير موجودة في الفهرس",matched:"مصطلحات مطابقة",chunkLbl:"قطعة",score:"الدرجة",
+resultsFor:"نتيجة لبحثك",searchedIn:"بحث في",ms:"ms",
+needEval:"أضف سؤال اختبار واختر مستنده الصحيح (يلزم مستند واحد على الأقل).",
+evalAdded:"أُضيف سؤال الاختبار.",evalCleared:"مُسحت أسئلة الاختبار.",
+evalEmpty:"لا أسئلة اختبار بعد — أضف سؤالاً ومستنده الصحيح ثم شغّل التقييم.",
+rank:"رتبة المستند الصحيح",notFound:"لم يظهر",topDoc:"أول مستند ظهر",
+avgLat:"متوسط زمن البحث",compareTitle:"مقارنة أحجام تقطيع (إعادة فهرسة وتقييم حقيقيان لكل حجم، تداخل ٢٠٪)",
+colChunk:"حجم القطعة",colChunks:"القطع",colR1:"Recall@1",colR3:"Recall@3",colR5:"Recall@5",colMrr:"MRR",colLat:"زمن (ms)",
+bestNote:"الأفضل MRR مميّز بالأخضر. اختره من منزلق حجم القطعة إن أردت اعتماده.",
+termNotFound:"المصطلح غير موجود في الفهرس الحالي.",termDf:"يظهر في",termChunks:"قطعة",termIdf:"IDF",
+exported:"صُدّر الفهرس JSON.",csvExported:"صُدّرت النتائج CSV.",noCsv:"شغّل بحثاً أولاً لتصدير نتائجه.",
+storageFull:"تنبيه: امتلأت مساحة المتصفح، لن تُحفظ المستندات الكبيرة بعد الإغلاق.",
+sabHello:"أهلاً! أنا صابونة AI 🔴 أشرح لك هذا المختبر وأجيب عن بياناتك الحالية من الفهرس الحقيقي، والأسئلة العامة أرسلها لخادم صابونة.",
+sabUnavailable:"عذراً، خادم صابونة غير متاح حالياً. أسئلة المشروع وبياناتك ما زالت تعمل محلياً هنا.",
+sabThinking:"صابونة تفكّر",sampleAlready:"العيّنة محمّلة أصلاً — لم يُضف شيء جديد.",
+onlyStopwords:"كل كلمات بحثك كلمات وقف أُزيلت قبل البحث — جرّب كلمات محتوى من نصوصك أو عطّل إزالة كلمات الوقف.",
+noTermsIndexed:"لا مصطلحات مفهرسة حالياً (المستندات موجودة لكن بلا كلمات قابلة للفهرسة بعد الإعدادات الحالية).",
+noWords:"النص بلا كلمات قابلة للفهرسة (رموز فقط؟) — لم يُضف.",fileSkip:"تُخطّي ملف (ليس ‎.txt/.md‎ أو أكبر من ٢MB أو فارغ)",
+sugg:["ما هذا المشروع؟","كيف أستخدم التقييم؟","كم قطعة في فهرسي؟","ما معنى MRR؟","ما أعلى درجة بحث؟"]},
+en:{title:"RAG Retrieval Quality Lab",
+subtitle:"Build a real retrieval pipeline on your own documents in the browser: chunking, TF-IDF indexing, lexical cosine search over TF-IDF (not semantic embeddings), and Recall@k / MRR evaluation — every number is computed live from your data, and no text leaves your device except your general question to Sabouna.",
+credit:"Programmer Mortada / المبرمج مرتضى",contact:"Contact",
+dash:"Real Control Dashboard",dashHint:"Every indicator is computed live from your documents, index and actual search results — no decorative numbers.",
+docs:"1) Documents",docsHint:"Paste text or upload .txt / .md files. Your documents are stored only in your browser (localStorage).",
+docTitle:"Document title",docText:"Document text (Arabic or English)",
+settings:"2) Chunking & Index Settings",chunkSize:"Chunk size (words)",overlap:"Chunk overlap (%)",
+topK:"Top-K results",minScore:"Minimum similarity score",stopwords:"Remove stopwords (Arabic + English)",
+settingsHint:"Chunk size, overlap and stopwords rebuild the index; Top-K and minimum score only filter displayed results without re-indexing.",
+search:"3) Semantic Search",queryLbl:"Your question or phrase (compared to every chunk by cosine over TF-IDF vectors)",
+eval:"4) Quality Evaluation — Recall@k & MRR",
+evalHint:"Add test questions with the expected correct document, then run evaluation (your minimum-score setting is applied): we really compute whether the correct document appears in the top 1/3/5 (Recall@k) and the Mean Reciprocal Rank (MRR), and compare chunk sizes with real re-indexing.",
+evalQ:"Test question",evalDoc:"Expected correct document",
+terms:"5) IDF Term Explorer",
+termsHint:"The most discriminative terms in your current index (high IDF = rare, retrieval-useful term). Search any term to see its chunk frequency.",
+termQ:"Search a term",sabName:"Sabouna AI",
+langBtn:"العربية 🌐",sampleBtn:"📚 Load labeled sample",exportBtn:"⬇ Export index JSON",
+addDoc:"➕ Add document",upload:"📂 Upload .txt/.md files",clearDocs:"🗑 Clear all documents",
+searchBtn:"🔎 Search now",csvBtn:"⬇ Results CSV",addEval:"➕ Add test question",
+runEval:"▶ Run evaluation",compare:"📊 Compare chunk sizes",clearEval:"🗑 Clear test questions",
+send:"Send",sabPh:"Ask Sabouna about the project or your data…",
+kDocs:"Documents",kChunks:"Indexed chunks",kVocab:"Vocabulary terms",kAvgChunk:"Avg words / chunk",
+kBuild:"Index build time (ms)",kLatency:"Last search time (ms)",kTop:"Top similarity score",kMrr:"Evaluation MRR",
+chartCap:"Distribution of actual chunk sizes (words per chunk) in your current index.",
+noDocs:"No documents yet. Paste text above or load the labeled sample for an instant try.",
+sampleTag:"Sample",yourTag:"Your document",words:"words",chunksOf:"chunks",del:"Delete",
+needTitleText:"Enter a title and non-empty text first.",addedDoc:"Document added and index rebuilt.",
+clearedDocs:"All documents cleared.",loadedSample:"Labeled sample loaded (4 documents) and index built.",
+indexRebuilt:"Index rebuilt",fileAdded:"Added from file",fileErr:"Could not read file",
+noQuery:"Type a question first.",noIndex:"No index yet — add a document first.",
+noResults:"No results above the minimum score. Try words from your texts or lower the minimum.",
+unknownTerms:"Words not in the index",matched:"Matched terms",chunkLbl:"Chunk",score:"Score",
+resultsFor:"results for your search",searchedIn:"searched in",ms:"ms",
+needEval:"Add a test question and pick its correct document (at least one document required).",
+evalAdded:"Test question added.",evalCleared:"Test questions cleared.",
+evalEmpty:"No test questions yet — add a question with its correct document, then run evaluation.",
+rank:"Rank of correct doc",notFound:"not found",topDoc:"First doc returned",
+avgLat:"Avg search time",compareTitle:"Chunk-size comparison (real re-index + evaluation per size, 20% overlap)",
+colChunk:"Chunk size",colChunks:"Chunks",colR1:"Recall@1",colR3:"Recall@3",colR5:"Recall@5",colMrr:"MRR",colLat:"Time (ms)",
+bestNote:"Best MRR is highlighted green. Adopt it via the chunk-size slider if you like.",
+termNotFound:"Term not present in the current index.",termDf:"appears in",termChunks:"chunks",termIdf:"IDF",
+exported:"Index exported as JSON.",csvExported:"Results exported as CSV.",noCsv:"Run a search first to export its results.",
+storageFull:"Note: browser storage is full; large documents will not persist after closing.",
+sabHello:"Hi! I'm Sabouna AI 🔴 I explain this lab and answer about your current data from the real index; general questions go to the Sabouna server.",
+sabUnavailable:"Sorry, the Sabouna server is currently unavailable. Project and data questions still work locally here.",
+sabThinking:"Sabouna is thinking",sampleAlready:"Sample already loaded — nothing new added.",
+onlyStopwords:"All your query words are stopwords removed before search — try content words from your texts or disable stopword removal.",
+noTermsIndexed:"No indexed terms right now (documents exist but contain no indexable words under current settings).",
+noWords:"Text has no indexable words (symbols only?) — not added.",fileSkip:"Skipped file (not .txt/.md, over 2MB, or empty)",
+sugg:["What is this project?","How do I use evaluation?","How many chunks in my index?","What does MRR mean?","What was my top search score?"]}
+};
+var SAMPLE_DOCS=[
+{title:"عيّنة: أساسيات الطائرات المسيّرة / Sample: Drone Basics",sample:true,
+ text:"الطائرة المسيّرة تعتمد على محركات كهربائية وبطاريات ليثيوم ووحدة تحكم بالطيران. زمن الطيران يتأثر بوزن الحمولة وسعة البطارية وكفاءة المراوح. قبل الإقلاع يجب فحص المراوح ومعايرة البوصلة والتأكد من إشارة GPS. A drone flight controller stabilizes the aircraft using gyroscope and accelerometer sensors, while GPS provides position hold and return to home safety."},
+{title:"عيّنة: الأمن السيبراني الدفاعي / Sample: Defensive Cybersecurity",sample:true,
+ text:"الأمن السيبراني الدفاعي يبدأ بجرد الأصول وتحديث الأنظمة وتفعيل التحقق بخطوتين. كلمات المرور القوية الطويلة والفريدة لكل حساب تقلل خطر الاختراق. النسخ الاحتياطي المنتظم يحمي من برامج الفدية. Defensive security monitoring watches logs for anomalies, and incident response plans define how a team contains and recovers from an attack."},
+{title:"عيّنة: برمجة بايثون / Sample: Python Programming",sample:true,
+ text:"لغة بايثون مناسبة للأتمتة وتحليل البيانات وبناء واجهات برمجة التطبيقات. الدوال والقوائم والقواميس هي أساس كتابة كود نظيف قابل للاختبار. البيئات الافتراضية تعزل مكتبات كل مشروع. Python virtual environments isolate project dependencies, and pytest helps developers write automated tests that catch regressions early."},
+{title:"عيّنة: الذكاء الاصطناعي والاسترجاع / Sample: AI & Retrieval",sample:true,
+ text:"أنظمة الاسترجاع المعزز بالتوليد RAG تقطع المستندات إلى قطع صغيرة ثم تفهرسها بمتجهات رقمية. عند وصول سؤال يبحث النظام عن أقرب القطع دلالياً ويمررها إلى النموذج اللغوي. جودة التقطيع وحجم القطعة يؤثران مباشرة في دقة الإجابة. TF-IDF weighting rewards rare informative terms, and cosine similarity measures the angle between a query vector and each chunk vector."}
+];
+/* ===== State ===== */
+var state={lang:"ar",docs:[],evalSet:[],
+ settings:{chunkSize:80,overlap:20,topK:5,minScore:0,stopwords:true},
+ index:null,lastSearch:null,lastEval:null,log:[]};
+function t(k){ return (I18N[state.lang]&&I18N[state.lang][k])||I18N.ar[k]||k; }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+function fmt(n,d){ if(n==null||isNaN(n)) return "—"; return Number(n).toLocaleString(state.lang==="ar"?"ar-EG":"en-US",{maximumFractionDigits:d==null?2:d,minimumFractionDigits:0}); }
+function uid(){ return "d"+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function save(){
+  try{ localStorage.setItem("ragLabV1",JSON.stringify({lang:state.lang,docs:state.docs,evalSet:state.evalSet,settings:state.settings})); }
+  catch(e){ logEvent(t("storageFull")); }
+}
+function load(){
+  try{ var raw=localStorage.getItem("ragLabV1"); if(!raw) return;
+    var s=JSON.parse(raw);
+    if(s.lang==="ar"||s.lang==="en") state.lang=s.lang;
+    if(Array.isArray(s.docs)) state.docs=s.docs.filter(function(d){return d&&typeof d.id==="string"&&typeof d.title==="string"&&typeof d.text==="string";});
+    if(Array.isArray(s.evalSet)) state.evalSet=s.evalSet.filter(function(e){return e&&typeof e.q==="string"&&state.docs.some(function(d){return d.id===e.docId;});});
+    if(s.settings){ var st=Object.assign({},state.settings,s.settings);
+      st.chunkSize=Math.min(400,Math.max(20,Number(st.chunkSize)||80));
+      st.overlap=Math.min(60,Math.max(0,Number(st.overlap)||0));
+      st.topK=Math.min(20,Math.max(1,Number(st.topK)||5));
+      st.minScore=Math.min(0.9,Math.max(0,Number(st.minScore)||0));
+      st.stopwords=!!st.stopwords; state.settings=st; }
+  }catch(e){}
+}
+function logEvent(msg){
+  var time=new Date().toLocaleTimeString(state.lang==="ar"?"ar-EG":"en-US");
+  state.log.unshift({time:time,msg:msg});
+  if(state.log.length>60) state.log.pop();
+  var el=document.getElementById("eventLog");
+  if(el) el.innerHTML=state.log.map(function(l){return '<div><span class="t">'+esc(l.time)+'</span> '+esc(l.msg)+'</div>';}).join("");
+}
+function invalidateResults(){
+  state.lastSearch=null; state.lastEval=null;
+  var out=document.getElementById("evalOut"); if(out){ delete out.dataset.keep; out.innerHTML=""; }
+}
+function rebuild(reason){
+  invalidateResults();
+  state.index=buildIndex(state.docs,state.settings);
+  renderAll();
+  if(reason) logEvent(reason+" — "+fmt(state.index.chunks.length,0)+" "+t("kChunks")+" · "+fmt(state.index.buildMs,1)+" ms");
+}
+
+/* ===== Rendering ===== */
+function animateNum(el,target,dec){
+  if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches){ el.textContent=fmt(target,dec); return; }
+  var start=performance.now(),from=0;
+  function step(now){
+    var p=Math.min(1,(now-start)/650),e=1-Math.pow(1-p,3);
+    el.textContent=fmt(from+(target-from)*e,dec);
+    if(p<1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+function renderKpis(){
+  var idx=state.index,chunks=idx?idx.chunks:[];
+  var avg=chunks.length?chunks.reduce(function(a,c){return a+c.wordCount;},0)/chunks.length:null;
+  var top=state.lastSearch&&state.lastSearch.results.length?state.lastSearch.results[0].score:null;
+  var kpis=[
+    {l:t("kDocs"),v:state.docs.length,d:0,p:Math.min(100,state.docs.length*12)},
+    {l:t("kChunks"),v:chunks.length,d:0,p:Math.min(100,chunks.length*4)},
+    {l:t("kVocab"),v:idx?idx.vocab:0,d:0,p:Math.min(100,(idx?idx.vocab:0)/8)},
+    {l:t("kAvgChunk"),v:avg,d:1,p:avg==null?0:Math.min(100,avg/4)},
+    {l:t("kBuild"),v:idx?idx.buildMs:0,d:1,p:Math.min(100,(idx?idx.buildMs:0)*2)},
+    {l:t("kLatency"),v:state.lastSearch?state.lastSearch.latencyMs:null,d:2,p:state.lastSearch?Math.min(100,state.lastSearch.latencyMs*4):0},
+    {l:t("kTop"),v:top,d:3,p:top!=null?top*100:0},
+    {l:t("kMrr"),v:state.lastEval?state.lastEval.mrr:null,d:3,p:state.lastEval?state.lastEval.mrr*100:0}
+  ];
+  var box=document.getElementById("kpis");
+  box.innerHTML=kpis.map(function(k,i){
+    return '<div class="kpi"><div class="v" id="kpiV'+i+'">—</div><div class="l">'+esc(k.l)+'</div><div class="bar"><i id="kpiB'+i+'"></i></div></div>';
+  }).join("");
+  kpis.forEach(function(k,i){
+    var vEl=document.getElementById("kpiV"+i),bEl=document.getElementById("kpiB"+i);
+    if(k.v==null){ vEl.textContent="—"; }
+    else animateNum(vEl,k.v,k.d);
+    requestAnimationFrame(function(){ bEl.style.width=k.p+"%"; });
+  });
+  document.getElementById("chartCap").textContent=t("chartCap");
+  drawChart(chunks);
+}
+function drawChart(chunks){
+  var cv=document.getElementById("chunkChart"),ctx=cv.getContext("2d");
+  var cssW=cv.clientWidth||1000;
+  if(cv.width!==cssW*2){ cv.width=cssW*2; cv.height=380; }
+  var W=cv.width,H=cv.height;
+  function paint(prog){
+    ctx.clearRect(0,0,W,H);
+    if(!chunks.length){
+      ctx.fillStyle="rgba(159,176,216,.8)"; ctx.font="52px sans-serif"; ctx.textAlign="center";
+      ctx.fillText("—",W/2,H/2); return;
+    }
+    var buckets=new Array(10).fill(0),maxW=1;
+    chunks.forEach(function(c){ if(c.wordCount>maxW) maxW=c.wordCount; });
+    chunks.forEach(function(c){ var b=Math.min(9,Math.floor(c.wordCount/maxW*10)); buckets[b]++; });
+    var maxB=1; buckets.forEach(function(v){ if(v>maxB) maxB=v; });
+    var bw=W/10;
+    buckets.forEach(function(v,i){
+      var h=(H-92)*(v/maxB)*prog,x=i*bw+16,y=H-60-h;
+      var g=ctx.createLinearGradient(0,y,0,H-60);
+      g.addColorStop(0,"#38bdf8"); g.addColorStop(1,"#a78bfa");
+      ctx.fillStyle=g;
+      ctx.beginPath();
+      if(ctx.roundRect) ctx.roundRect(x,y,bw-32,Math.max(h,3),12); else ctx.rect(x,y,bw-32,Math.max(h,3));
+      ctx.fill();
+      ctx.fillStyle="#eef2ff"; ctx.font="bold 36px sans-serif"; ctx.textAlign="center";
+      if(v) ctx.fillText(fmt(v,0),x+(bw-32)/2,y-14);
+      ctx.fillStyle="rgba(159,176,216,.95)"; ctx.font="30px sans-serif";
+      ctx.fillText(fmt(Math.round(maxW*i/10),0)+"+",x+(bw-32)/2,H-16);
+    });
+  }
+  if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches){ paint(1); return; }
+  var start=performance.now();
+  (function step(now){
+    var p=Math.min(1,(now-start)/600);
+    paint(1-Math.pow(1-p,3));
+    if(p<1) requestAnimationFrame(step);
+  })(start);
+}
+function renderDocs(){
+  var box=document.getElementById("docList");
+  var sel=document.getElementById("evalDoc");
+  var prev=sel.value;
+  sel.innerHTML=state.docs.map(function(d){return '<option value="'+esc(d.id)+'">'+esc(d.title)+'</option>';}).join("");
+  if(prev&&state.docs.some(function(d){return d.id===prev;})) sel.value=prev;
+  if(!state.docs.length){ box.innerHTML='<div class="empty">'+esc(t("noDocs"))+'</div>'; return; }
+  var perDoc={};
+  (state.index?state.index.chunks:[]).forEach(function(c){ perDoc[c.docId]=(perDoc[c.docId]||0)+1; });
+  box.innerHTML=state.docs.map(function(d){
+    var wc=tokenizeWithOffsets(d.text).length;
+    return '<div class="doc"><h3>'+esc(d.title)+' '+
+      (d.sample?'<span class="tag">'+esc(t("sampleTag"))+'</span>':'<span class="tag real">'+esc(t("yourTag"))+'</span>')+'</h3>'+
+      '<div class="meta">'+fmt(wc,0)+' '+esc(t("words"))+' · '+fmt(perDoc[d.id]||0,0)+' '+esc(t("chunksOf"))+'</div>'+
+      '<div class="prev">'+esc(d.text.slice(0,320))+(d.text.length>320?"…":"")+'</div>'+
+      '<div class="row"><button class="btn danger" data-del="'+esc(d.id)+'" type="button">🗑 '+esc(t("del"))+'</button></div></div>';
+  }).join("");
+  box.querySelectorAll("[data-del]").forEach(function(b){
+    b.addEventListener("click",function(){
+      state.docs=state.docs.filter(function(d){return d.id!==b.getAttribute("data-del");});
+      state.evalSet=state.evalSet.filter(function(e){return state.docs.some(function(d){return d.id===e.docId;});});
+      state.lastEval=null; save(); rebuild(t("indexRebuilt")); renderEvalList();
+    });
+  });
+}
+function highlight(text,terms){
+  var variants={"ا":"[اإأآٱ]","ه":"[هة]","ي":"[يىئ]","و":"[وؤ]"};
+  var uniq=[];
+  terms.forEach(function(t){ if(t&&uniq.indexOf(t)<0) uniq.push(t); });
+  uniq.sort(function(a,b){return b.length-a.length;});
+  if(!uniq.length) return esc(text);
+  var alts=uniq.map(function(term){
+    var pat=term.split("").map(function(ch){
+      return variants[ch]||ch.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+    }).join("[ً-ٰٟـ]*");
+    return "(?:وال|فال|بال|كال|لال|ال)?"+pat;
+  });
+  var re;
+  try{ re=new RegExp("(?<![\\p{L}\\p{N}])(?:"+alts.join("|")+")(?![\\p{L}\\p{N}])","giu"); }
+  catch(e){ return esc(text); }
+  var out="",last=0,m;
+  while((m=re.exec(text))!==null){
+    if(m[0].length===0){ re.lastIndex++; continue; }
+    out+=esc(text.slice(last,m.index))+"<mark>"+esc(m[0])+"</mark>";
+    last=m.index+m[0].length;
+  }
+  return out+esc(text.slice(last));
+}
+function renderResults(){
+  var box=document.getElementById("results"),s=state.lastSearch;
+  if(!s){ box.innerHTML=""; return; }
+  var shown=s.results.filter(function(r){return r.score>=state.settings.minScore;}).slice(0,state.settings.topK);
+  var head='<div class="hint" style="margin-top:14px">'+fmt(shown.length,0)+' / '+fmt(s.results.length,0)+' '+esc(t("resultsFor"))+
+    ' · '+esc(t("searchedIn"))+' '+fmt(s.latencyMs,2)+' '+esc(t("ms"))+
+    (s.unknownTerms.length?' · '+esc(t("unknownTerms"))+': '+esc(s.unknownTerms.join("، ")):'')+'</div>';
+  if(!shown.length){ box.innerHTML=head+'<div class="empty">'+esc(s.noTerms?t("onlyStopwords"):t("noResults"))+'</div>'; return; }
+  box.innerHTML=head+shown.map(function(r,i){
+    return '<div class="result"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">'+
+      '<b>#'+fmt(i+1,0)+' · '+esc(r.chunk.docTitle)+' · '+esc(t("chunkLbl"))+' '+fmt(r.chunk.index+1,0)+'</b>'+
+      '<span class="score">'+fmt(r.score,3)+'</span></div>'+
+      '<div class="scorebar"><i data-w="'+Math.round(r.score*100)+'" style="width:0%"></i></div>'+
+      '<div class="txt">'+highlight(r.chunk.text.length>1200?r.chunk.text.slice(0,1200)+'…':r.chunk.text,r.matched.map(function(m){return m.term;}))+'</div>'+
+      '<div style="margin-top:8px"><span class="hint">'+esc(t("matched"))+':</span> '+
+      r.matched.map(function(m){return '<span class="chip">'+esc(m.term)+' ×'+fmt(m.count,0)+' · '+fmt(m.contrib,3)+'</span>';}).join("")+'</div></div>';
+  }).join("");
+  animateBars(box);
+}
+function animateBars(box){
+  requestAnimationFrame(function(){
+    box.querySelectorAll("[data-w]").forEach(function(el){ el.style.width=el.getAttribute("data-w")+"%"; });
+  });
+}
+function renderEvalList(){
+  var box=document.getElementById("evalList");
+  if(!state.evalSet.length){ box.innerHTML='<div class="empty">'+esc(t("evalEmpty"))+'</div>'; return; }
+  box.innerHTML='<div class="tablewrap"><table><tr><th>#</th><th>'+esc(t("evalQ"))+'</th><th>'+esc(t("evalDoc"))+'</th><th></th></tr>'+
+    state.evalSet.map(function(e,i){
+      var d=state.docs.filter(function(x){return x.id===e.docId;})[0];
+      return "<tr><td>"+fmt(i+1,0)+"</td><td>"+esc(e.q)+"</td><td>"+esc(d?d.title:"—")+'</td><td><button class="btn danger" data-deleval="'+i+'" type="button" style="padding:4px 12px">🗑</button></td></tr>';
+    }).join("")+"</table></div>";
+  box.querySelectorAll("[data-deleval]").forEach(function(b){
+    b.addEventListener("click",function(){
+      state.evalSet.splice(Number(b.getAttribute("data-deleval")),1);
+      state.lastEval=null; save(); renderEvalList(); renderKpis();
+    });
+  });
+}
+function renderEvalOut(){
+  var box=document.getElementById("evalOut"),e=state.lastEval;
+  if(!e){ if(!box.dataset.keep) box.innerHTML=""; return; }
+  box.innerHTML='<div class="kpis" style="margin-top:16px">'+
+    [["Recall@1",e.recall1],["Recall@3",e.recall3],["Recall@5",e.recall5],["MRR",e.mrr]].map(function(p){
+      return '<div class="kpi"><div class="v">'+fmt(p[1],3)+'</div><div class="l">'+p[0]+'</div><div class="bar"><i data-w="'+Math.round(p[1]*100)+'" style="width:0%"></i></div></div>';
+    }).join("")+'</div>'+
+    '<div class="hint" style="margin-top:10px">'+esc(t("avgLat"))+': '+fmt(e.avgLatencyMs,2)+' '+esc(t("ms"))+'</div>'+
+    '<div class="tablewrap"><table><tr><th>#</th><th>'+esc(t("evalQ"))+'</th><th>'+esc(t("rank"))+'</th><th>'+esc(t("topDoc"))+'</th></tr>'+
+    e.rows.map(function(r,i){
+      return "<tr><td>"+fmt(i+1,0)+"</td><td>"+esc(r.q)+"</td><td>"+(r.rank>0?fmt(r.rank,0):esc(t("notFound")))+"</td><td>"+esc(r.topDoc||"—")+"</td></tr>";
+    }).join("")+"</table></div>";
+  animateBars(box);
+}
+function renderTerms(){
+  var box=document.getElementById("termCloud");
+  if(!state.index||!state.index.vocab){ box.innerHTML='<div class="empty">'+esc(state.docs.length?t("noTermsIndexed"):t("noIndex"))+'</div>'; return; }
+  var top=Array.from(state.index.idf.entries()).sort(function(a,b){return b[1]-a[1];}).slice(0,24);
+  box.innerHTML=top.map(function(p){
+    return '<button class="chip" data-term="'+esc(p[0])+'" type="button" style="cursor:pointer">'+esc(p[0])+' · IDF '+fmt(p[1],2)+'</button>';
+  }).join("");
+  box.querySelectorAll("[data-term]").forEach(function(b){
+    b.addEventListener("click",function(){
+      document.getElementById("termQ").value=b.getAttribute("data-term");
+      lookupTerm();
+    });
+  });
+}
+function lookupTerm(){
+  var raw=document.getElementById("termQ").value.trim(),out=document.getElementById("termOut");
+  if(!raw){ out.innerHTML=""; return; }
+  var toks=tokenizeWithOffsets(raw);
+  var term=toks.length?toks[0].term:normalizeTerm(raw);
+  if(!state.index||!state.index.df.has(term)){
+    out.innerHTML='<div class="empty">'+esc(t("termNotFound"))+' ('+esc(term)+')</div>'; return;
+  }
+  var df=state.index.df.get(term),idf=state.index.idf.get(term);
+  var total=state.index.chunks.reduce(function(a,c){return a+(c.counts.get(term)||0);},0);
+  out.innerHTML='<div class="result"><b>'+esc(term)+'</b> — '+esc(t("termDf"))+' '+fmt(df,0)+' / '+fmt(state.index.chunks.length,0)+' '+esc(t("termChunks"))+
+    ' · '+esc(t("termIdf"))+' '+fmt(idf,3)+' · Σ '+fmt(total,0)+'</div>';
+}
+function renderSettingsLabels(){
+  document.getElementById("chunkSizeVal").textContent=fmt(state.settings.chunkSize,0);
+  document.getElementById("overlapVal").textContent=fmt(state.settings.overlap,0)+"%";
+  document.getElementById("topKVal").textContent=fmt(state.settings.topK,0);
+  document.getElementById("minScoreVal").textContent=fmt(state.settings.minScore,2);
+}
+function applyLang(){
+  document.documentElement.lang=state.lang;
+  document.documentElement.dir=state.lang==="ar"?"rtl":"ltr";
+  document.querySelectorAll("[data-i18n]").forEach(function(el){ el.textContent=t(el.getAttribute("data-i18n")); });
+  document.getElementById("langBtn").textContent=t("langBtn");
+  document.getElementById("sampleBtn").textContent=t("sampleBtn");
+  document.getElementById("exportBtn").textContent=t("exportBtn");
+  document.getElementById("addDocBtn").textContent=t("addDoc");
+  document.getElementById("fileLbl").textContent=t("upload");
+  document.getElementById("clearDocsBtn").textContent=t("clearDocs");
+  document.getElementById("searchBtn").textContent=t("searchBtn");
+  document.getElementById("csvBtn").textContent=t("csvBtn");
+  document.getElementById("addEvalBtn").textContent=t("addEval");
+  document.getElementById("runEvalBtn").textContent=t("runEval");
+  document.getElementById("compareBtn").textContent=t("compare");
+  document.getElementById("clearEvalBtn").textContent=t("clearEval");
+  document.getElementById("sabSend").textContent=t("send");
+  document.getElementById("sabInput").placeholder=t("sabPh");
+  document.getElementById("sabBtn").setAttribute("aria-label",t("sabName"));
+  document.getElementById("sabPanel").setAttribute("aria-label",t("sabName"));
+  renderSugg();
+}
+function renderAll(){
+  renderSettingsLabels(); renderKpis(); renderDocs(); renderResults(); renderEvalList(); renderEvalOut(); renderTerms();
+  if(document.getElementById("termQ").value.trim()) lookupTerm();
+  else document.getElementById("termOut").innerHTML="";
+}
+
+/* ===== Actions ===== */
+function download(name,content,type){
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([content],{type:type||"text/plain;charset=utf-8"}));
+  a.download=name; a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+}
+function doSearch(){
+  var q=document.getElementById("query").value.trim();
+  var box=document.getElementById("results");
+  if(!state.index||!state.index.chunks.length){ logEvent(t("noIndex")); box.innerHTML='<div class="empty">'+esc(t("noIndex"))+'</div>'; return; }
+  if(!q){ logEvent(t("noQuery")); box.innerHTML='<div class="empty">'+esc(t("noQuery"))+'</div>'; return; }
+  state.lastSearch=searchIndex(q,state.index,state.settings);
+  renderKpis(); renderResults();
+  logEvent("🔎 «"+q+"» → "+fmt(state.lastSearch.results.length,0)+" · "+fmt(state.lastSearch.latencyMs,2)+" ms");
+}
+function doEval(){
+  if(!state.evalSet.length){ logEvent(t("evalEmpty")); return; }
+  if(!state.index||!state.index.chunks.length){ logEvent(t("noIndex")); return; }
+  state.lastEval=evaluateSet(state.evalSet,state.index,state.settings);
+  var out=document.getElementById("evalOut"); delete out.dataset.keep;
+  renderEvalOut(); renderKpis();
+  logEvent("✅ Recall@1 "+fmt(state.lastEval.recall1,3)+" · MRR "+fmt(state.lastEval.mrr,3));
+}
+function doCompare(){
+  if(!state.evalSet.length){ logEvent(t("evalEmpty")); return; }
+  if(!state.docs.length){ logEvent(t("noIndex")); return; }
+  var sizes=[40,80,160,320],rows=[];
+  sizes.forEach(function(sz){
+    var s=Object.assign({},state.settings,{chunkSize:sz,overlap:20});
+    var idx=buildIndex(state.docs,s);
+    var ev=evaluateSet(state.evalSet,idx,s);
+    rows.push({sz:sz,chunks:idx.chunks.length,ev:ev});
+  });
+  var best=Math.max.apply(null,rows.map(function(r){return r.ev.mrr;}));
+  var out=document.getElementById("evalOut"); out.dataset.keep="1";
+  out.innerHTML='<h3 style="margin:18px 0 0">'+esc(t("compareTitle"))+'</h3>'+
+    '<div class="tablewrap"><table><tr><th>'+esc(t("colChunk"))+'</th><th>'+esc(t("colChunks"))+'</th><th>'+esc(t("colR1"))+'</th><th>'+esc(t("colR3"))+'</th><th>'+esc(t("colR5"))+'</th><th>'+esc(t("colMrr"))+'</th><th>'+esc(t("colLat"))+'</th></tr>'+
+    rows.map(function(r){
+      var cls=r.ev.mrr===best?' class="best"':"";
+      return "<tr><td>"+fmt(r.sz,0)+"</td><td>"+fmt(r.chunks,0)+"</td><td>"+fmt(r.ev.recall1,3)+"</td><td>"+fmt(r.ev.recall3,3)+"</td><td>"+fmt(r.ev.recall5,3)+"</td><td"+cls+">"+fmt(r.ev.mrr,3)+"</td><td>"+fmt(r.ev.avgLatencyMs,2)+"</td></tr>";
+    }).join("")+'</table></div><div class="hint" style="margin-top:8px">'+esc(t("bestNote"))+"</div>";
+  logEvent("📊 "+t("compareTitle")+" — MRR "+rows.map(function(r){return r.sz+":"+fmt(r.ev.mrr,2);}).join(" · "));
+}
+/* ===== Sabouna AI assistant ===== */
+var sabHistory=[];
+function sabAdd(text,cls){
+  var box=document.getElementById("sabMsgs");
+  var d=document.createElement("div");
+  d.className="msg "+(cls||"bot"); d.textContent=text;
+  box.appendChild(d); box.scrollTop=box.scrollHeight;
+  return d;
+}
+function renderSugg(){
+  var box=document.getElementById("sabSugg");
+  if(!box) return;
+  box.innerHTML="";
+  t("sugg").forEach(function(q){
+    var b=document.createElement("button"); b.type="button"; b.textContent=q;
+    b.addEventListener("click",function(){ askSabouna(q); });
+    box.appendChild(b);
+  });
+}
+function localAnswer(q){
+  var s=normalizeText(q),ar=state.lang==="ar";
+  var idx=state.index,chunks=idx?idx.chunks.length:0;
+  function has(words){ return words.some(function(w){return s.indexOf(normalizeText(w))>=0;}); }
+  if(has(["ما اسمك","اسمك ايه","what is your name","your name"]))
+    return ar?"أنا صابونة AI 🔴 مساعدة المبرمج مرتضى داخل هذا المشروع.":"I am Sabouna AI 🔴, Programmer Mortada's assistant inside this project.";
+  if(has(["ما هذا","شنو هذا","what is this","هذا المشروع","this project","this lab"])&&!has(["بيانات","data"]))
+    return ar?"هذا مختبر جودة الاسترجاع الدلالي RAG من المبرمج مرتضى: تضيف مستنداتك، فيقطّعها المشروع إلى قطع (Chunks) ويفهرسها بمتجهات TF-IDF حقيقية، ثم تبحث بجيب التمام وتقيّم الجودة بـRecall@k وMRR. كل الحسابات داخل متصفحك على بياناتك الفعلية."
+             :"This is the RAG Retrieval Quality Lab by Programmer Mortada: add your documents, the lab chunks them and indexes real TF-IDF vectors, then you search by cosine similarity and evaluate quality with Recall@k and MRR. All computation runs in your browser on your actual data.";
+  if(has(["تقييم","evaluation","recall","اختبار"]))
+    return ar?"للتقييم: في القسم ٤ أضف سؤال اختبار واختر المستند الصحيح المتوقع، كرر لعدة أسئلة، ثم اضغط «تشغيل التقييم». Recall@k تعني نسبة الأسئلة التي ظهر مستندها الصحيح ضمن أول k نتائج، وزر مقارنة أحجام التقطيع يعيد الفهرسة فعلياً بأحجام ٤٠/٨٠/١٦٠/٣٢٠ لترى الأفضل لبياناتك."
+             :"To evaluate: in section 4 add a test question and pick its expected correct document, repeat for several questions, then press Run evaluation. Recall@k is the share of questions whose correct document appears in the top k, and the chunk-size comparison really re-indexes at 40/80/160/320 so you can see what fits your data.";
+  if(has(["mrr","رتبة","reciprocal rank"]))
+    return ar?"MRR أي متوسط الرتبة العكسية: لكل سؤال نحسب ١÷رتبة المستند الصحيح (الأول=١، الثاني=٠٫٥، الثالث≈٠٫٣٣، ولم يظهر=٠) ثم نأخذ المتوسط. قيمة قريبة من ١ تعني أن المستند الصحيح يتصدر النتائج غالباً. MRR الحالي عندك: "+(state.lastEval?fmt(state.lastEval.mrr,3):"لم تُشغّل التقييم بعد")+"."
+             :"MRR (Mean Reciprocal Rank): for each question take 1/rank of the correct document (1st=1, 2nd=0.5, 3rd≈0.33, missing=0), then average. Near 1 means the correct document usually tops results. Your current MRR: "+(state.lastEval?fmt(state.lastEval.mrr,3):"evaluation not run yet")+".";
+  if(has(["كم قطعة","كم مستند","how many chunk","how many document","فهرسي","بياناتي","my data","my index"]))
+    return ar?"بياناتك الحالية: "+fmt(state.docs.length,0)+" مستند، "+fmt(chunks,0)+" قطعة مفهرسة، "+fmt(idx?idx.vocab:0,0)+" مصطلح بالمفردات، حجم القطعة "+fmt(state.settings.chunkSize,0)+" كلمة بتداخل "+fmt(state.settings.overlap,0)+"٪، وبناء الفهرس أخذ "+fmt(idx?idx.buildMs:0,1)+" ms."
+             :"Your current data: "+fmt(state.docs.length,0)+" documents, "+fmt(chunks,0)+" indexed chunks, "+fmt(idx?idx.vocab:0,0)+" vocabulary terms, chunk size "+fmt(state.settings.chunkSize,0)+" words with "+fmt(state.settings.overlap,0)+"% overlap, index built in "+fmt(idx?idx.buildMs:0,1)+" ms.";
+  if(has(["اعلى درجة","أعلى درجة","top score","top search","search score","نتيجة بحث","بحثي"]))
+    return state.lastSearch&&state.lastSearch.results.length
+      ?(ar?"أعلى درجة في آخر بحث: "+fmt(state.lastSearch.results[0].score,3)+" من مستند «"+state.lastSearch.results[0].chunk.docTitle+"» (قطعة "+fmt(state.lastSearch.results[0].chunk.index+1,0)+")، وزمن البحث "+fmt(state.lastSearch.latencyMs,2)+" ms."
+          :"Top score in your last search: "+fmt(state.lastSearch.results[0].score,3)+" from “"+state.lastSearch.results[0].chunk.docTitle+"” (chunk "+fmt(state.lastSearch.results[0].chunk.index+1,0)+"), search took "+fmt(state.lastSearch.latencyMs,2)+" ms.")
+      :(ar?"لم تُشغّل بحثاً بعد — اكتب سؤالاً في القسم ٣ واضغط «ابحث الآن» وسأخبرك بأعلى درجة حقيقية."
+          :"You have not searched yet — type a question in section 3 and press Search, and I will report the real top score.");
+  if(has(["tf-idf","tfidf","جيب التمام","cosine","تقطيع","chunking","chunk size"]))
+    return ar?"التقطيع يقسم المستند إلى قطع بحجم تختاره مع تداخل حتى لا تضيع الفكرة عند الحدود. TF-IDF يعطي وزناً أعلى للمصطلحات النادرة المفيدة، وجيب التمام يقيس تشابه اتجاه متجه سؤالك مع متجه كل قطعة (١=تطابق اتجاه كامل). جرّب تغيير حجم القطعة وراقب لوحة التحكم والتقييم."
+             :"Chunking splits a document into pieces of your chosen size with overlap so ideas are not lost at boundaries. TF-IDF weights rare informative terms higher, and cosine similarity measures the angle between your query vector and each chunk vector (1 = identical direction). Try changing chunk size and watch the dashboard and evaluation.";
+  if(has(["من صنع","من طور","who made","who developed","مرتضى","mortada"]))
+    return ar?"صانع هذا المشروع ومطوّره هو المبرمج مرتضى / Programmer Mortada، وأنا صابونة AI مساعدته داخل المشروع."
+             :"This project was made and developed by Programmer Mortada (المبرمج مرتضى), and I am Sabouna AI, his assistant inside the project.";
+  if(has(["تواصل","how to contact","contact mortada","انستغرام","instagram","رقم الهاتف","phone number"]))
+    return ar?"تواصل مع المبرمج مرتضى: إنستغرام @hd34، هاتف ‎+17633422732‎ و‎+447576061496‎ — الروابط القابلة للضغط في تذييل الصفحة."
+             :"Contact Programmer Mortada: Instagram @hd34, phones +17633422732 and +447576061496 — tappable links are in the page footer.";
+  return null;
+}
+async function askSabouna(q){
+  q=String(q||"").trim(); if(!q) return;
+  sabAdd(q,"me");
+  var local=localAnswer(q);
+  if(local){ sabAdd(local,"bot"); sabHistory.push({role:"user",content:q},{role:"assistant",content:local}); return; }
+  var think=sabAdd(t("sabThinking")+" ","bot think");
+  think.innerHTML=esc(t("sabThinking"))+' <i></i><i></i><i></i>';
+  try{
+    var ctrl=("AbortController" in window)?new AbortController():null;
+    var timer=ctrl?setTimeout(function(){ctrl.abort();},20000):null;
+    var res=await fetch("https://sabouna-ai-production.up.railway.app/api/assistant/chat",{
+      method:"POST",headers:{"Content-Type":"application/json"},signal:ctrl?ctrl.signal:undefined,
+      body:JSON.stringify({message:q,project:"rag-retrieval-quality-lab",lang:state.lang,history:sabHistory.slice(-10)})
+    });
+    if(timer) clearTimeout(timer);
+    var data=await res.json().catch(function(){return {};});
+    if(res.ok&&data.reply){
+      think.className="msg bot"; think.textContent=data.reply;
+      sabHistory.push({role:"user",content:q},{role:"assistant",content:data.reply});
+    }else{
+      think.className="msg bot"; think.textContent=(data&&data.error)?data.error:t("sabUnavailable");
+    }
+  }catch(e){
+    think.className="msg bot"; think.textContent=t("sabUnavailable");
+  }
+  var box=document.getElementById("sabMsgs"); box.scrollTop=box.scrollHeight;
+}
+/* ===== Events & init ===== */
+function init(){
+  load();
+  var cs=document.getElementById("chunkSize"),ov=document.getElementById("overlap"),
+      tk=document.getElementById("topK"),ms=document.getElementById("minScore"),sw=document.getElementById("stopwords");
+  cs.value=state.settings.chunkSize; ov.value=state.settings.overlap;
+  tk.value=state.settings.topK; ms.value=state.settings.minScore; sw.checked=!!state.settings.stopwords;
+  applyLang();
+  state.index=buildIndex(state.docs,state.settings);
+  renderAll();
+  logEvent(t("indexRebuilt")+" — "+fmt(state.index.chunks.length,0)+" "+t("kChunks"));
+
+  document.getElementById("langBtn").addEventListener("click",function(){
+    state.lang=state.lang==="ar"?"en":"ar"; save();
+    var eo=document.getElementById("evalOut"); delete eo.dataset.keep;
+    applyLang(); renderAll();
+  });
+  document.getElementById("sampleBtn").addEventListener("click",function(){
+    var added=0;
+    SAMPLE_DOCS.forEach(function(d){
+      if(!state.docs.some(function(x){return x.title===d.title;})){
+        state.docs.push({id:uid(),title:d.title,text:d.text,sample:true}); added++;
+      }
+    });
+    if(!added){ logEvent(t("sampleAlready")); return; }
+    save(); rebuild(t("loadedSample"));
+  });
+  document.getElementById("addDocBtn").addEventListener("click",function(){
+    var title=document.getElementById("docTitle").value.trim();
+    var text=document.getElementById("docText").value.trim();
+    if(!title||!text){ logEvent(t("needTitleText")); return; }
+    if(!tokenizeWithOffsets(text).length){ logEvent(t("noWords")); return; }
+    state.docs.push({id:uid(),title:title,text:text,sample:false});
+    document.getElementById("docTitle").value=""; document.getElementById("docText").value="";
+    save(); rebuild(t("addedDoc"));
+  });
+  document.getElementById("fileInput").addEventListener("change",function(ev){
+    var files=Array.from(ev.target.files||[]);
+    ev.target.value="";
+    Promise.all(files.map(function(f){
+      if(!/\.(txt|md)$/i.test(f.name)||f.size>2*1024*1024){ logEvent(t("fileSkip")+": "+f.name); return null; }
+      return f.text().then(function(text){
+        if(!tokenizeWithOffsets(text).length){ logEvent(t("fileSkip")+": "+f.name); return null; }
+        return {id:uid(),title:f.name,text:text,sample:false};
+      }).catch(function(){ logEvent(t("fileErr")+": "+f.name); return null; });
+    })).then(function(docs){
+      var added=docs.filter(Boolean);
+      if(!added.length) return;
+      state.docs=state.docs.concat(added);
+      save(); rebuild(t("fileAdded")+": "+added.map(function(d){return d.title;}).join("، "));
+    });
+  });
+  document.getElementById("clearDocsBtn").addEventListener("click",function(){
+    state.docs=[]; state.evalSet=[]; state.lastSearch=null; state.lastEval=null;
+    save(); rebuild(t("clearedDocs"));
+  });
+  function settingsChanged(reindex){
+    state.settings={chunkSize:Number(cs.value),overlap:Number(ov.value),topK:Number(tk.value),
+                    minScore:Number(ms.value),stopwords:sw.checked};
+    save();
+    if(reindex){ invalidateResults(); state.index=buildIndex(state.docs,state.settings); renderAll();
+      logEvent(t("indexRebuilt")+" — "+fmt(state.index.chunks.length,0)+" "+t("kChunks")+" · "+fmt(state.index.buildMs,1)+" ms"); }
+    else { renderSettingsLabels(); renderResults(); }
+  }
+  var reindexTimer=null;
+  function settingsDebounced(){
+    renderSettingsLabels();
+    clearTimeout(reindexTimer);
+    reindexTimer=setTimeout(function(){settingsChanged(true);},180);
+  }
+  cs.addEventListener("input",settingsDebounced);
+  ov.addEventListener("input",settingsDebounced);
+  sw.addEventListener("change",function(){settingsChanged(true);});
+  tk.addEventListener("input",function(){settingsChanged(false);});
+  ms.addEventListener("input",function(){settingsChanged(false);});
+
+  document.getElementById("searchBtn").addEventListener("click",doSearch);
+  document.getElementById("query").addEventListener("keydown",function(e){ if(e.key==="Enter") doSearch(); });
+  document.getElementById("csvBtn").addEventListener("click",function(){
+    if(!state.lastSearch||!state.lastSearch.results.length){ logEvent(t("noCsv")); return; }
+    var rows=[["rank","score","document","chunk","matched_terms"]];
+    state.lastSearch.results.filter(function(r){return r.score>=state.settings.minScore;}).slice(0,state.settings.topK).forEach(function(r,i){
+      var title=/^[=+\-@]/.test(r.chunk.docTitle)?"'"+r.chunk.docTitle:r.chunk.docTitle;
+      rows.push([i+1,r.score.toFixed(6),'"'+title.replace(/"/g,'""')+'"',r.chunk.index+1,
+                 '"'+r.matched.map(function(m){return m.term;}).join(" ")+'"']);
+    });
+    download("rag-search-results.csv",rows.map(function(r){return r.join(",");}).join("\n"),"text/csv;charset=utf-8");
+    logEvent(t("csvExported"));
+  });
+  document.getElementById("exportBtn").addEventListener("click",function(){
+    var payload={project:"rag-retrieval-quality-lab",by:"Programmer Mortada / المبرمج مرتضى",
+      settings:state.settings,
+      stats:{documents:state.docs.length,chunks:state.index.chunks.length,vocabulary:state.index.vocab,buildMs:state.index.buildMs},
+      chunks:state.index.chunks.map(function(c){return{doc:c.docTitle,chunk:c.index+1,words:c.wordCount,terms:c.terms.length,text:c.text};})};
+    download("rag-index.json",JSON.stringify(payload,null,2),"application/json");
+    logEvent(t("exported"));
+  });
+  document.getElementById("addEvalBtn").addEventListener("click",function(){
+    var q=document.getElementById("evalQ").value.trim();
+    var docId=document.getElementById("evalDoc").value;
+    if(!q||!docId){ logEvent(t("needEval")); return; }
+    state.evalSet.push({q:q,docId:docId}); invalidateResults(); renderKpis();
+    document.getElementById("evalQ").value="";
+    save(); renderEvalList(); logEvent(t("evalAdded"));
+  });
+  document.getElementById("runEvalBtn").addEventListener("click",doEval);
+  document.getElementById("compareBtn").addEventListener("click",doCompare);
+  document.getElementById("clearEvalBtn").addEventListener("click",function(){
+    state.evalSet=[]; invalidateResults(); save(); renderEvalList(); renderKpis();
+    logEvent(t("evalCleared"));
+  });
+  document.getElementById("termQ").addEventListener("input",lookupTerm);
+
+  /* Sabouna ball: eyes follow pointer/touch */
+  var btn=document.getElementById("sabBtn"),panel=document.getElementById("sabPanel");
+  var pupils=btn.querySelectorAll(".pupil");
+  function moveEyes(x,y){
+    var r=btn.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+    var dx=x-cx,dy=y-cy,d=Math.hypot(dx,dy)||1,max=3.4;
+    var px=dx/d*Math.min(max,d/40),py=dy/d*Math.min(max,d/40);
+    pupils.forEach(function(p){ p.style.transform="translate("+px+"px,"+py+"px)"; });
+  }
+  window.addEventListener("pointermove",function(e){ moveEyes(e.clientX,e.clientY); },{passive:true});
+  window.addEventListener("touchmove",function(e){ if(e.touches[0]) moveEyes(e.touches[0].clientX,e.touches[0].clientY); },{passive:true});
+  window.addEventListener("pointerdown",function(e){ moveEyes(e.clientX,e.clientY); },{passive:true});
+  window.addEventListener("touchstart",function(e){ if(e.touches[0]) moveEyes(e.touches[0].clientX,e.touches[0].clientY); },{passive:true});
+  btn.addEventListener("click",function(){
+    panel.classList.toggle("hidden");
+    if(!panel.classList.contains("hidden")&&!document.getElementById("sabMsgs").children.length)
+      sabAdd(t("sabHello"),"bot");
+  });
+  document.getElementById("sabClose").addEventListener("click",function(){ panel.classList.add("hidden"); });
+  document.getElementById("sabForm").addEventListener("submit",function(e){
+    e.preventDefault();
+    var inp=document.getElementById("sabInput"),q=inp.value; inp.value="";
+    askSabouna(q);
+  });
+}
+if(typeof document!=="undefined"&&document.getElementById){
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",init);
+  else init();
+}
+</script>
+</body>
+</html>
