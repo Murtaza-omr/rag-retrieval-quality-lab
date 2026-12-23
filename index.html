@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>مختبر جودة الاسترجاع الدلالي RAG | RAG Retrieval Quality Lab — المبرمج مرتضى</title>
-<meta name="description" content="Real in-browser RAG retrieval lab: chunking, TF-IDF indexing, cosine search and Recall@k / MRR evaluation on your own documents. By Programmer Mortada.">
+<title>مختبر جودة الاسترجاع الدلالي RAG | RAG Retrieval Quality Lab — المطور مرتضى</title>
+<meta name="description" content="Real in-browser RAG retrieval lab: chunking, TF-IDF indexing, cosine search and Recall@k / MRR evaluation on your own documents. By Developer Mortada.">
 <style>
 :root{
   --bg:#070b1a; --bg2:#0b1230; --glass:rgba(255,255,255,.06); --glass2:rgba(255,255,255,.10);
@@ -118,7 +118,7 @@ button.chip:hover{transform:translateY(-2px);background:rgba(56,189,248,.25)}
   <div>
     <h1 data-i18n="title">مختبر جودة الاسترجاع الدلالي RAG</h1>
     <div class="sub" data-i18n="subtitle">ابنِ خط استرجاع حقيقياً على مستنداتك داخل المتصفح: تقطيع Chunking، فهرسة TF-IDF، بحث معجمي بجيب التمام على TF-IDF (ليس تضمينات دلالية)، وتقييم Recall@k وMRR — كل الأرقام محسوبة فعلياً من بياناتك، ولا يغادر أي نص جهازك إلا سؤالك العام لصابونة.</div>
-    <div class="sub"><span class="credit" data-i18n="credit">المبرمج مرتضى / Programmer Mortada</span></div>
+    <div class="sub"><span class="credit" data-i18n="credit">المطور مرتضى / Developer Mortada</span></div>
     <div class="row">
       <button class="btn primary" id="langBtn" type="button"></button>
       <button class="btn" id="sampleBtn" type="button"></button>
@@ -226,7 +226,7 @@ button.chip:hover{transform:translateY(-2px);background:rgba(56,189,248,.25)}
 </section>
 
 <footer class="contact">
-  <div><b data-i18n="credit">المبرمج مرتضى / Programmer Mortada</b></div>
+  <div><b data-i18n="credit">المطور مرتضى / Developer Mortada</b></div>
   <div>
     <span data-i18n="contact">تواصل</span>:
     Instagram <a href="https://instagram.com/hd34" target="_blank" rel="noopener">@hd34</a> ·
@@ -386,7 +386,7 @@ function evaluateSet(evalSet,index,settings){
 var I18N={
 ar:{title:"مختبر جودة الاسترجاع الدلالي RAG",
 subtitle:"ابنِ خط استرجاع حقيقياً على مستنداتك داخل المتصفح: تقطيع Chunking، فهرسة TF-IDF، بحث بجيب التمام، وتقييم Recall@k وMRR — كل الأرقام محسوبة فعلياً من بياناتك، ولا يغادر أي نص جهازك إلا سؤالك العام لصابونة.",
-credit:"المبرمج مرتضى / Programmer Mortada",contact:"تواصل",
+credit:"المطور مرتضى / Developer Mortada",contact:"تواصل",
 dash:"لوحة التحكم الحقيقية",dashHint:"كل مؤشر محسوب لحظياً من مستنداتك وفهرسك ونتائج بحثك الفعلية — لا أرقام زينة.",
 docs:"١) المستندات",docsHint:"الصق نصاً أو ارفع ملفات ‎.txt / .md‎. تُحفظ مستنداتك في متصفحك فقط (localStorage).",
 docTitle:"عنوان المستند",docText:"نص المستند (عربي أو إنجليزي)",
@@ -436,7 +436,7 @@ noWords:"النص بلا كلمات قابلة للفهرسة (رموز فقط؟
 sugg:["ما هذا المشروع؟","كيف أستخدم التقييم؟","كم قطعة في فهرسي؟","ما معنى MRR؟","ما أعلى درجة بحث؟"]},
 en:{title:"RAG Retrieval Quality Lab",
 subtitle:"Build a real retrieval pipeline on your own documents in the browser: chunking, TF-IDF indexing, lexical cosine search over TF-IDF (not semantic embeddings), and Recall@k / MRR evaluation — every number is computed live from your data, and no text leaves your device except your general question to Sabouna.",
-credit:"Programmer Mortada / المبرمج مرتضى",contact:"Contact",
+credit:"Developer Mortada / المطور مرتضى",contact:"Contact",
 dash:"Real Control Dashboard",dashHint:"Every indicator is computed live from your documents, index and actual search results — no decorative numbers.",
 docs:"1) Documents",docsHint:"Paste text or upload .txt / .md files. Your documents are stored only in your browser (localStorage).",
 docTitle:"Document title",docText:"Document text (Arabic or English)",
@@ -845,10 +845,10 @@ function localAnswer(q){
   var idx=state.index,chunks=idx?idx.chunks.length:0;
   function has(words){ return words.some(function(w){return s.indexOf(normalizeText(w))>=0;}); }
   if(has(["ما اسمك","اسمك ايه","what is your name","your name"]))
-    return ar?"أنا صابونة AI 🔴 مساعدة المبرمج مرتضى داخل هذا المشروع.":"I am Sabouna AI 🔴, Programmer Mortada's assistant inside this project.";
+    return ar?"أنا صابونة AI 🔴 مساعدة المطور مرتضى داخل هذا المشروع.":"I am Sabouna AI 🔴, Developer Mortada's assistant inside this project.";
   if(has(["ما هذا","شنو هذا","what is this","هذا المشروع","this project","this lab"])&&!has(["بيانات","data"]))
-    return ar?"هذا مختبر جودة الاسترجاع الدلالي RAG من المبرمج مرتضى: تضيف مستنداتك، فيقطّعها المشروع إلى قطع (Chunks) ويفهرسها بمتجهات TF-IDF حقيقية، ثم تبحث بجيب التمام وتقيّم الجودة بـRecall@k وMRR. كل الحسابات داخل متصفحك على بياناتك الفعلية."
-             :"This is the RAG Retrieval Quality Lab by Programmer Mortada: add your documents, the lab chunks them and indexes real TF-IDF vectors, then you search by cosine similarity and evaluate quality with Recall@k and MRR. All computation runs in your browser on your actual data.";
+    return ar?"هذا مختبر جودة الاسترجاع الدلالي RAG من المطور مرتضى: تضيف مستنداتك، فيقطّعها المشروع إلى قطع (Chunks) ويفهرسها بمتجهات TF-IDF حقيقية، ثم تبحث بجيب التمام وتقيّم الجودة بـRecall@k وMRR. كل الحسابات داخل متصفحك على بياناتك الفعلية."
+             :"This is the RAG Retrieval Quality Lab by Developer Mortada: add your documents, the lab chunks them and indexes real TF-IDF vectors, then you search by cosine similarity and evaluate quality with Recall@k and MRR. All computation runs in your browser on your actual data.";
   if(has(["تقييم","evaluation","recall","اختبار"]))
     return ar?"للتقييم: في القسم ٤ أضف سؤال اختبار واختر المستند الصحيح المتوقع، كرر لعدة أسئلة، ثم اضغط «تشغيل التقييم». Recall@k تعني نسبة الأسئلة التي ظهر مستندها الصحيح ضمن أول k نتائج، وزر مقارنة أحجام التقطيع يعيد الفهرسة فعلياً بأحجام ٤٠/٨٠/١٦٠/٣٢٠ لترى الأفضل لبياناتك."
              :"To evaluate: in section 4 add a test question and pick its expected correct document, repeat for several questions, then press Run evaluation. Recall@k is the share of questions whose correct document appears in the top k, and the chunk-size comparison really re-indexes at 40/80/160/320 so you can see what fits your data.";
@@ -868,11 +868,11 @@ function localAnswer(q){
     return ar?"التقطيع يقسم المستند إلى قطع بحجم تختاره مع تداخل حتى لا تضيع الفكرة عند الحدود. TF-IDF يعطي وزناً أعلى للمصطلحات النادرة المفيدة، وجيب التمام يقيس تشابه اتجاه متجه سؤالك مع متجه كل قطعة (١=تطابق اتجاه كامل). جرّب تغيير حجم القطعة وراقب لوحة التحكم والتقييم."
              :"Chunking splits a document into pieces of your chosen size with overlap so ideas are not lost at boundaries. TF-IDF weights rare informative terms higher, and cosine similarity measures the angle between your query vector and each chunk vector (1 = identical direction). Try changing chunk size and watch the dashboard and evaluation.";
   if(has(["من صنع","من طور","who made","who developed","مرتضى","mortada"]))
-    return ar?"صانع هذا المشروع ومطوّره هو المبرمج مرتضى / Programmer Mortada، وأنا صابونة AI مساعدته داخل المشروع."
-             :"This project was made and developed by Programmer Mortada (المبرمج مرتضى), and I am Sabouna AI, his assistant inside the project.";
+    return ar?"صانع هذا المشروع ومطوّره هو المطور مرتضى / Developer Mortada، وأنا صابونة AI مساعدته داخل المشروع."
+             :"This project was made and developed by Developer Mortada (المطور مرتضى), and I am Sabouna AI, his assistant inside the project.";
   if(has(["تواصل","how to contact","contact mortada","انستغرام","instagram","رقم الهاتف","phone number"]))
-    return ar?"تواصل مع المبرمج مرتضى: إنستغرام @hd34، هاتف ‎+17633422732‎ و‎+447576061496‎ — الروابط القابلة للضغط في تذييل الصفحة."
-             :"Contact Programmer Mortada: Instagram @hd34, phones +17633422732 and +447576061496 — tappable links are in the page footer.";
+    return ar?"تواصل مع المطور مرتضى: إنستغرام @hd34، هاتف ‎+17633422732‎ و‎+447576061496‎ — الروابط القابلة للضغط في تذييل الصفحة."
+             :"Contact Developer Mortada: Instagram @hd34, phones +17633422732 and +447576061496 — tappable links are in the page footer.";
   return null;
 }
 async function askSabouna(q){
@@ -992,7 +992,7 @@ function init(){
     logEvent(t("csvExported"));
   });
   document.getElementById("exportBtn").addEventListener("click",function(){
-    var payload={project:"rag-retrieval-quality-lab",by:"Programmer Mortada / المبرمج مرتضى",
+    var payload={project:"rag-retrieval-quality-lab",by:"Developer Mortada / المطور مرتضى",
       settings:state.settings,
       stats:{documents:state.docs.length,chunks:state.index.chunks.length,vocabulary:state.index.vocab,buildMs:state.index.buildMs},
       chunks:state.index.chunks.map(function(c){return{doc:c.docTitle,chunk:c.index+1,words:c.wordCount,terms:c.terms.length,text:c.text};})};

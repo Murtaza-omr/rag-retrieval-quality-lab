@@ -1,6 +1,6 @@
 # مختبر جودة الاسترجاع الدلالي RAG | RAG Retrieval Quality Lab
 
-**المبرمج مرتضى / Programmer Mortada**
+**المطور مرتضى / Developer Mortada**
 
 🔗 المعاينة / Preview: https://murtaza-omr.github.io/rag-retrieval-quality-lab/
 
@@ -30,4 +30,4 @@ A real retrieval lab that runs entirely in your browser on your own documents: c
 - Instagram: [@hd34](https://instagram.com/hd34)
 - Phone: [+17633422732](tel:+17633422732) · [+447576061496](tel:+447576061496)
 
-**المبرمج مرتضى / Programmer Mortada**
+**المطور مرتضى / Developer Mortada**
